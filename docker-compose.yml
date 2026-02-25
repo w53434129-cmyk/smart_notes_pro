@@ -1,0 +1,71 @@
+version: "3.9"
+
+volumes:
+  mongo-data:
+
+services:
+
+  mongo:
+    image: mongo:6.0
+    container_name: smart-notes-pro-mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: supersecret
+    volumes:
+      - mongo-data:/data/db
+
+  backend-auth:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: smart-notes-pro-auth
+    restart: always
+    environment:
+      - MONGO_URI=mongodb://admin:supersecret@smart-notes-pro-mongo:27017/mydb
+      - JWT_SECRET=supersecret123
+    depends_on:
+      - mongo
+    ports:
+      - "3001:3000"
+
+  backend-notes:
+    build:
+      context: ./notes-service
+      dockerfile: Dockerfile
+    container_name: smart-notes-pro-notes
+    restart: always
+    environment:
+      - MONGO_URI=mongodb://admin:supersecret@smart-notes-pro-mongo:27017/mydb
+    depends_on:
+      - mongo
+    ports:
+      - "3002:3000"
+
+  backend-reminder:
+    build:
+      context: ./reminder-service
+      dockerfile: Dockerfile
+    container_name: smart-notes-pro-reminder
+    restart: always
+    environment:
+      - MONGO_URI=mongodb://admin:supersecret@smart-notes-pro-mongo:27017/mydb
+    depends_on:
+      - mongo
+    ports:
+      - "3003:3000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: smart-notes-pro-frontend
+    restart: always
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend-auth
+      - backend-notes
+      - backend-reminder
